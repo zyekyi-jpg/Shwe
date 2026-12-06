@@ -1,0 +1,28 @@
+{
+  "name": "shwe-wallet-apk",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Shwe Wallet \u2014 Offline Income, Expense, Savings & Budget Tracker (Web & Android APK)",
+  "packageManager": "npm@10.9.9",
+  "engines": {
+    "node": ">=20.9 <25",
+    "npm": ">=10 <11"
+  },
+  "scripts": {
+    "sync": "mkdir -p www/vendor && cp node_modules/html2pdf.js/dist/html2pdf.bundle.min.js www/vendor/ && cp node_modules/xlsx/dist/xlsx.full.min.js www/vendor/ && npx cap sync android",
+    "build:apk": "npm run sync && cd android && ./gradlew --no-daemon assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.4",
+    "@capacitor/app": "6.0.3",
+    "@capacitor/core": "6.2.4",
+    "html2pdf.js": "0.10.1",
+    "xlsx": "0.18.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.4",
+    "acorn": "8.14.1",
+    "jsdom": "26.1.0",
+    "sharp": "0.35.6"
+  }
+}
