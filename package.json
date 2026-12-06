@@ -1,6 +1,6 @@
 {
   "name": "shwe-wallet-apk",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "description": "Shwe Wallet \u2014 Offline Income, Expense, Savings & Budget Tracker (Web & Android APK)",
   "packageManager": "npm@10.9.9",

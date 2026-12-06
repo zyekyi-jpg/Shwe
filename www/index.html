@@ -329,7 +329,11 @@ html[data-theme="reading"] .choice-btn.active{background:#3b2a1a;color:#fde6b8;b
         <div class="field"><label for="amount">ငွေပမာဏ</label><input id="amount" type="number" inputmode="decimal" min="0.01" step="any" required></div>
         <div class="field"><label for="currency">ငွေကြေး</label><select id="currency"><option>MMK</option><option>USD</option><option>THB</option><option>EUR</option><option>SGD</option><option>CNY</option><option>MYR</option><option>JPY</option></select></div>
         <div class="field full hidden" id="rateField"><label for="rate" id="rateLabel"></label><input id="rate" type="number" inputmode="decimal" min="0.000001" step="any" value="1" required></div>
-        <div class="field"><label for="accountId">အကောင့်</label><select id="accountId"></select></div>
+        <div class="field">
+          <label for="accountNameInput">အကောင့် (ကိုယ်တိုင်ရေးထည့်နိုင်သည်)</label>
+          <input id="accountNameInput" list="accountSuggestions" required maxlength="60" placeholder="ဥပမာ - KPay / Wave / Bank Card / Bank Acc" autocomplete="off">
+          <datalist id="accountSuggestions"></datalist>
+        </div>
         <div class="field" id="categoryField"><label for="category">အမျိုးအစားခွဲ</label><select id="category"></select></div>
 
         <div class="field full"><label for="description">အကြောင်းအရာ (မဖြည့်လည်းရ)</label><input id="description" maxlength="120" placeholder="ဥပမာ - လစာ / ထမင်းဆိုင်"></div>
@@ -345,6 +349,36 @@ html[data-theme="reading"] .choice-btn.active{background:#3b2a1a;color:#fde6b8;b
       <button type="submit" id="saveBtn" class="wide">သိမ်းမည်</button>
       <button type="button" id="cancelEdit" class="secondary wide hidden">မပြင်တော့ပါ</button>
     </form>
+
+    <details id="homeAccDetails" style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">
+      <summary style="display:flex;justify-content:space-between;align-items:center">
+        <span>ငွေစာရင်း အကောင့်များ စီမံရန် (KPay / Wave / Bank)</span>
+        <span class="pill" id="accountsCountPill">0 ခု</span>
+      </summary>
+      <p class="note" style="margin:6px 0">ဝင်ငွေ/ထွက်ငွေ စာရင်းသွင်းရာတွင် အကောင့်အမည်ကို တိုက်ရိုက်ရေးထည့်နိုင်သလို ဤနေရာမှလည်း အကောင့်အသစ်ထည့်ခြင်း၊ ပြင်ခြင်း၊ ဖျက်ခြင်း ပြုလုပ်နိုင်ပါသည်။</p>
+      <form id="accountForm" class="grid" style="margin-top:8px">
+        <div class="field">
+          <label for="accNameInput">အကောင့်အမည်</label>
+          <input id="accNameInput" required maxlength="60" placeholder="ဥပမာ - KPay / Wave / Bank Card / Bank Acc">
+        </div>
+        <div class="field">
+          <label for="accTypeInput">အကောင့် အမျိုးအစား</label>
+          <select id="accTypeInput">
+            <option value="Cash">ငွေသား (Cash)</option>
+            <option value="Wallet">မိုဘိုင်းပိုက်ဆံအိတ် (KPay / Wave)</option>
+            <option value="Bank Card">ဘဏ်ကတ် (Bank Card)</option>
+            <option value="Bank Account">ဘဏ်အကောင့် (Bank Account)</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="accInitInput">ကနဦး လက်ကျန်ငွေ (ကျပ်)</label>
+          <input id="accInitInput" type="number" inputmode="decimal" step="any" value="0">
+        </div>
+        <button type="submit" id="saveAccBtn" class="wide full">အကောင့် သိမ်းမည်</button>
+        <button type="button" id="cancelAccEditBtn" class="secondary wide full hidden">မပြင်တော့ပါ</button>
+      </form>
+      <div id="accountsManageList" style="margin-top:10px"></div>
+    </details>
   </div>
 </section>
 
@@ -501,12 +535,38 @@ html[data-theme="reading"] .choice-btn.active{background:#3b2a1a;color:#fde6b8;b
     <div class="cash-summary"><div><span class="muted">အသားတင် ငွေစီးဆင်းမှု</span><strong id="reportNet">0 ကျပ်</strong></div><div><span class="muted">စုမိသည့် ရာခိုင်နှုန်း</span><strong id="savingsRate">မရှိသေးပါ</strong></div></div><p id="savingsNote" class="note"></p>
   </div>
 
-  <!-- Account Cash Flow Card (အကောင့်အလိုက် ငွေစီးဆင်းမှု + လအလိုက် ပြန်ကြည့်နိုင်ခြင်း) -->
+  <!-- Account Cash Flow Card (အကောင့်အလိုက် ငွေစီးဆင်းမှု + ဇယားကွက် စိတ်ကြိုက်တိုး/ပြင်နိုင်ခြင်း) -->
   <div class="card">
     <div class="acc-flow-head">
       <h2>အကောင့်အလိုက် ငွေစီးဆင်းမှု <span class="pill">ကျပ်</span></h2>
-      <select id="accFlowMonth" class="acc-flow-select" aria-label="အကောင့်စီးဆင်းမှု လရွေးရန်"></select>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button type="button" id="toggleFlowAccAddBtn" class="small">+ ဇယားကွက်ထည့်မည်</button>
+        <select id="accFlowMonth" class="acc-flow-select" aria-label="အကောင့်စီးဆင်းမှု လရွေးရန်"></select>
+      </div>
     </div>
+
+    <form id="flowAccForm" class="grid hidden" style="background:var(--surface-soft);padding:10px;border-radius:12px;margin-bottom:10px;border:1px solid var(--line)">
+      <div class="field">
+        <label for="flowAccName">အကောင့်အမည်</label>
+        <input id="flowAccName" required maxlength="60" placeholder="ဥပမာ - KPay / Wave / Bank Card">
+      </div>
+      <div class="field">
+        <label for="flowAccType">အမျိုးအစား</label>
+        <select id="flowAccType">
+          <option value="Cash">Cash</option>
+          <option value="Wallet">KPay / Wave</option>
+          <option value="Bank Card">Bank Card</option>
+          <option value="Bank Account">Bank Account</option>
+        </select>
+      </div>
+      <div class="field full">
+        <label for="flowAccInit">ကာလအစ / ကနဦးလက်ကျန် (ကျပ်)</label>
+        <input id="flowAccInit" type="number" inputmode="decimal" step="any" value="0">
+      </div>
+      <button type="submit" id="flowAccSaveBtn" class="small">ဇယားကွက် သိမ်းမည်</button>
+      <button type="button" id="flowAccCancelBtn" class="secondary small">ပိတ်မည်</button>
+    </form>
+
     <p class="muted" id="accFlowRange" style="margin:0 0 8px"></p>
     <div class="table-scroll">
       <table class="acc-flow-table">
@@ -516,12 +576,13 @@ html[data-theme="reading"] .choice-btn.active{background:#3b2a1a;color:#fde6b8;b
             <th class="num">ကာလအစ</th>
             <th class="num">ပြောင်းလဲမှု</th>
             <th class="num">ကာလအဆုံး</th>
+            <th class="num">ပြင်/ဖျက်</th>
           </tr>
         </thead>
         <tbody id="accFlowBody"></tbody>
       </table>
     </div>
-    <p class="note" style="margin-top:8px">အထက်ပါ လရွေးချယ်မှုမှ မည်သည့်လတွင် မည်သည့်အကောင့်၌ ငွေမည်မျှ ဝင်/ထွက်/ကျန်ရှိသည်ကို လစဉ် အသေးစိတ် ပြန်ကြည့်နိုင်ပါသည်။</p>
+    <p class="note" style="margin-top:8px">ဇယားကွက်အသစ် တိုးထည့်ခြင်း၊ ပြင်ဆင်ခြင်းနှင့် လစဉ် အကောင့်အလိုက် ငွေဝင်/ထွက်/လက်ကျန်များကို အသေးစိတ် ကြည့်ရှုနိုင်ပါသည်။</p>
   </div>
 
   <!-- Monthly Expense Comparison Card -->
@@ -549,34 +610,6 @@ html[data-theme="reading"] .choice-btn.active{background:#3b2a1a;color:#fde6b8;b
   <div class="card">
     <h2>ဘာသာစကား</h2>
     <div class="field"><label for="languageSelect">ဘာသာစကား ရွေးချယ်ရန်</label><select id="languageSelect"><option value="my">မြန်မာ</option><option value="en">English</option></select></div>
-  </div>
-
-  <!-- Account Management Card (အကောင့်များ စိတ်ကြိုက်ထည့်/ပြင်/ဖျက်ရန်) -->
-  <div class="card">
-    <div class="head"><h2>ငွေစာရင်း အကောင့်များ စီမံရန်</h2><span class="pill" id="accountsCountPill">0 ခု</span></div>
-    <p class="note">Cash၊ KBZPay၊ Wave Pay၊ Bank Card နှင့် Bank Account များကို စိတ်ကြိုက် ထည့်သွင်းပြင်ဆင်နိုင်ပါသည်။</p>
-    <form id="accountForm" class="grid" style="margin-top:8px">
-      <div class="field">
-        <label for="accNameInput">အကောင့်အမည်</label>
-        <input id="accNameInput" required maxlength="60" placeholder="ဥပမာ - KBZPay / Cash / AYA Bank">
-      </div>
-      <div class="field">
-        <label for="accTypeInput">အကောင့် အမျိုးအစား</label>
-        <select id="accTypeInput">
-          <option value="Cash">ငွေသား (Cash)</option>
-          <option value="Wallet">မိုဘိုင်းပိုက်ဆံအိတ် (Wallet)</option>
-          <option value="Bank Card">ဘဏ်ကတ် (Bank Card)</option>
-          <option value="Bank Account">ဘဏ်အကောင့် (Bank Account)</option>
-        </select>
-      </div>
-      <div class="field full">
-        <label for="accInitInput">ကနဦး လက်ကျန်ငွေ (ကျပ်)</label>
-        <input id="accInitInput" type="number" inputmode="decimal" step="any" value="0">
-      </div>
-      <button type="submit" id="saveAccBtn" class="wide full">အကောင့် သိမ်းမည်</button>
-      <button type="button" id="cancelAccEditBtn" class="secondary wide full hidden">မပြင်တော့ပါ</button>
-    </form>
-    <div id="accountsManageList" style="margin-top:12px"></div>
   </div>
 
   <div class="card">

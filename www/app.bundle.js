@@ -252,7 +252,7 @@ function cashFlow(records, accounts, start = '', end = '') {
   const active = records.filter(t => !t.deleted && (t.type === 'income' || t.type === 'expense'));
   const inside = t => (!start || t.date >= start) && (!end || t.date <= end);
   let income = 0, expense = 0;
-  const list = Array.isArray(accounts) && accounts.length ? accounts : [{ id: DEFAULT_ACCOUNT_ID, name: 'Shwe Wallet', initBalance: 0 }];
+  const list = Array.isArray(accounts) && accounts.length ? accounts : [{ id: 'acc-cash', name: 'Cash', initBalance: 0 }];
   const map = new Map(list.map(a => [a.id, { id: a.id, name: a.name, opening: Number(a.initBalance) || 0, change: 0, closing: 0 }]));
   active.forEach(t => {
     const targetId = map.has(t.accountId) ? t.accountId : list[0].id;
@@ -521,6 +521,21 @@ const LANGUAGES = new Set(['my', 'en']);
 // Myanmar (Burmese) phrase -> English. Phrases include static HTML UI, dynamic
 // render labels, feedback, validation, security, export, and encrypted backup UI.
 const MY_TO_EN = [
+  ['အကောင့် (ကိုယ်တိုင်ရေးထည့်နိုင်သည်)', 'Account (type your own)'],
+  ['ဥပမာ - KPay / Wave / Bank Card / Bank Acc', 'e.g. KPay / Wave / Bank Card / Bank Acc'],
+  ['ဥပမာ - KPay / Wave / Bank Card', 'e.g. KPay / Wave / Bank Card'],
+  ['ငွေစာရင်း အကောင့်များ စီမံရန် (KPay / Wave / Bank)', 'Manage Accounts (KPay / Wave / Bank)'],
+  ['ဝင်ငွေ/ထွက်ငွေ စာရင်းသွင်းရာတွင် အကောင့်အမည်ကို တိုက်ရိုက်ရေးထည့်နိုင်သလို ဤနေရာမှလည်း အကောင့်အသစ်ထည့်ခြင်း၊ ပြင်ခြင်း၊ ဖျက်ခြင်း ပြုလုပ်နိုင်ပါသည်။', 'Type any account name directly when recording entries, or add, edit, and delete accounts here.'],
+  ['မိုဘိုင်းပိုက်ဆံအိတ် (KPay / Wave)', 'Mobile Wallet (KPay / Wave)'],
+  ['+ ဇယားကွက်ထည့်မည်', '+ Add Row'],
+  ['ကာလအစ / ကနဦးလက်ကျန် (ကျပ်)', 'Opening / Initial Balance (MMK)'],
+  ['ဇယားကွက် သိမ်းမည်', 'Save Row'],
+  ['ဇယားကွက် ပြင်ဆင်ချက် သိမ်းမည်', 'Update Row'],
+  ['ပိတ်မည်', 'Close'],
+  ['ပြင်/ဖျက်', 'Edit/Del'],
+  ['ဇယားကွက်အသစ် တိုးထည့်ခြင်း၊ ပြင်ဆင်ခြင်းနှင့် လစဉ် အကောင့်အလိုက် ငွေဝင်/ထွက်/လက်ကျန်များကို အသေးစိတ် ကြည့်ရှုနိုင်ပါသည်။', 'Add or edit account rows directly and view monthly opening, net change, and closing balances.'],
+  ['အကောင့်အမည် ရေးထည့်ပါ', 'Please enter an account name'],
+
   ['ပြင်ဆင်မှု မှတ်တမ်း', 'Audit History'],
   ['စုငွေပန်းတိုင် အသစ်', 'New Saving Goal'],
   ['အကောင့်စီးဆင်းမှု လရွေးရန်', 'Select month for account flow'],
@@ -1255,10 +1270,11 @@ const CATS = {
 };
 
 const DEFAULT_WALLET = [
-  { id: DEFAULT_ACCOUNT_ID, name: 'Shwe Wallet', type: 'Wallet', initBalance: 0 },
   { id: 'acc-cash', name: 'Cash', type: 'Cash', initBalance: 0 },
-  { id: 'acc-kpay', name: 'KBZPay', type: 'Wallet', initBalance: 0 },
-  { id: 'acc-wave', name: 'Wave Pay', type: 'Wallet', initBalance: 0 }
+  { id: 'acc-kpay', name: 'KPay', type: 'Wallet', initBalance: 0 },
+  { id: 'acc-wave', name: 'Wave', type: 'Wallet', initBalance: 0 },
+  { id: 'acc-bank-card', name: 'Bank Card', type: 'Bank Card', initBalance: 0 },
+  { id: 'acc-bank-acc', name: 'Bank Acc', type: 'Bank Account', initBalance: 0 }
 ];
 
 function normalizeAccount(a, fallbackId) {
@@ -1274,7 +1290,30 @@ function normalizeAccount(a, fallbackId) {
 
 function accountNameById(id) {
   const found = accounts.find(a => a.id === id);
-  return found ? found.name : (accounts[0]?.name || 'Shwe Wallet');
+  return found ? found.name : (accounts[0]?.name || 'Cash');
+}
+
+function inferAccountType(name) {
+  const low = String(name || '').toLowerCase();
+  if (low.includes('cash') || low.includes('ငွေသား')) return 'Cash';
+  if (low.includes('card') || low.includes('ကတ်')) return 'Bank Card';
+  if (low.includes('bank') || low.includes('ဘဏ်') || low.includes('kbz') || low.includes('aya') || low.includes('cb') || low.includes('yoma') || low.includes('mab') || low.includes('uab')) return 'Bank Account';
+  return 'Wallet';
+}
+
+function resolveOrCreateAccountByName(rawName) {
+  const clean = String(rawName || '').trim().slice(0, 60);
+  if (!clean) return accounts[0]?.id || 'acc-cash';
+  const existing = accounts.find(a => a.name.toLowerCase() === clean.toLowerCase());
+  if (existing) return existing.id;
+  const created = normalizeAccount({ id: uid('acc'), name: clean, type: inferAccountType(clean), initBalance: 0 });
+  if (!created) return accounts[0]?.id || 'acc-cash';
+  const next = [...accounts, created];
+  if (saveData(ACCKEY, next)) {
+    accounts = next;
+    recordAudit('CREATE', 'account', `အကောင့်အသစ် ထည့်သည်: ${created.name} (${created.type})`);
+  }
+  return created.id;
 }
 
 const saveAccounts = () => saveData(ACCKEY, accounts);
@@ -1442,14 +1481,28 @@ document.querySelectorAll('.subtabs button').forEach(b => b.onclick = () => show
 const formType = () => document.querySelector('input[name=type]:checked').value;
 const setType = v => { const elRadio = document.querySelector(`input[name=type][value=${v}]`); if (elRadio) elRadio.checked = true; };
 
+function syncAccountSuggestions() {
+  if (!$('accountSuggestions')) return;
+  $('accountSuggestions').replaceChildren(...accounts.map(a => {
+    const opt = document.createElement('option');
+    opt.value = a.name;
+    return opt;
+  }));
+}
+
 function updateFormUI(catVal, accVal) {
   const t = formType();
   const list = [...(CATS[t] || CATS.income)];
   if (catVal && !list.includes(catVal)) list.push(catVal);
   setOptions($('category'), list.map(c => [c, c]), catVal, list[0]);
-  const firstAccId = accounts[0]?.id || DEFAULT_ACCOUNT_ID;
-  const curAcc = accVal || $('accountId')?.value || firstAccId;
-  setOptions($('accountId'), accounts.map(a => [a.id, a.name]), curAcc, firstAccId);
+  syncAccountSuggestions();
+  if ($('accountNameInput')) {
+    if (accVal) {
+      $('accountNameInput').value = accountNameById(accVal);
+    } else if (!$('accountNameInput').value.trim()) {
+      $('accountNameInput').value = '';
+    }
+  }
 }
 
 function savedRates() { return loadData(RATEKEY, {}); }
@@ -1523,7 +1576,7 @@ $('txForm').onsubmit = e => {
 
   const item = normalizeTx({
     id: editId ?? Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-    type, accountId: $('accountId')?.value || DEFAULT_ACCOUNT_ID,
+    type, accountId: resolveOrCreateAccountByName($('accountNameInput')?.value),
     category: $('category').value,
     description: $('description').value.trim(),
     amount: $('amount').value, currency: $('currency').value, rate: $('rate').value,
@@ -1531,6 +1584,7 @@ $('txForm').onsubmit = e => {
     createdAt: editId === null ? Date.now() : prevItem?.createdAt,
     receipt: pendingReceipt, debtPaymentId: editId === null ? '' : prevItem?.debtPaymentId
   });
+  if (!$('accountNameInput')?.value.trim()) return alert('အကောင့်အမည် ရေးထည့်ပါ');
   if (!item || !(Number($('rate').value) > 0)) return alert('ငွေပမာဏ၊ လဲနှုန်း၊ ရက်စွဲ မှန်ကန်စွာဖြည့်ပါ');
 
   if (editId === null && findDuplicate(live(), item) && !confirm('တူညီတဲ့ စာရင်းရှိနေပါတယ်၊ ထပ်ထည့်မလား။')) return;
@@ -1668,7 +1722,8 @@ function renderAll() {
   $('expenseTotal').textContent = money(expTotal);
   const overallFlow = cashFlow(all, accounts, '', '');
   if ($('accChips')) {
-    $('accChips').replaceChildren(...overallFlow.accounts.map(a => {
+    const visibleChips = overallFlow.accounts.filter(a => a.name.toLowerCase() !== 'shwe wallet');
+    $('accChips').replaceChildren(...visibleChips.map(a => {
       const chip = el('div', 'chip');
       chip.append(el('span', '', a.name), el('b', '', money(a.closing)));
       return chip;
@@ -1923,11 +1978,23 @@ function renderReportPage(all) {
       const tr = el('tr');
       const netStr = a.change === 0 ? '0' : (a.change > 0 ? `+${num(a.change)}` : `−${num(Math.abs(a.change))}`);
       const netCls = a.change > 0 ? 'num green' : (a.change < 0 ? 'num red' : 'num muted');
+      const actTd = el('td', 'num');
+      const wrap = el('div', 'txbuttons');
+      wrap.style.justifyContent = 'flex-end';
+      const eBtn = el('button', 'secondary small', 'ပြင်');
+      eBtn.type = 'button';
+      eBtn.onclick = () => startEditFlowAccount(a.id);
+      const dBtn = el('button', 'danger small', 'ဖျက်');
+      dBtn.type = 'button';
+      dBtn.onclick = () => removeAccount(a.id);
+      wrap.append(eBtn, dBtn);
+      actTd.append(wrap);
       tr.append(
         el('td', '', a.name),
         el('td', 'num', num(a.opening)),
         el('td', netCls, netStr),
-        el('td', 'num', num(a.closing))
+        el('td', 'num', num(a.closing)),
+        actTd
       );
       return tr;
     }));
@@ -2113,6 +2180,76 @@ if ($('accountForm')) {
 }
 if ($('cancelAccEditBtn')) $('cancelAccEditBtn').onclick = resetAccountForm;
 
+let editFlowAccId = null;
+
+function resetFlowAccountForm() {
+  editFlowAccId = null;
+  if ($('flowAccForm')) {
+    $('flowAccForm').reset();
+    $('flowAccForm').classList.add('hidden');
+  }
+  if ($('flowAccInit')) $('flowAccInit').value = '0';
+  if ($('flowAccSaveBtn')) $('flowAccSaveBtn').textContent = 'ဇယားကွက် သိမ်းမည်';
+}
+
+function startEditFlowAccount(id) {
+  const acc = accounts.find(a => a.id === id);
+  if (!acc || !$('flowAccForm')) return;
+  editFlowAccId = id;
+  $('flowAccName').value = acc.name;
+  $('flowAccType').value = acc.type || 'Wallet';
+  $('flowAccInit').value = String(acc.initBalance || 0);
+  $('flowAccSaveBtn').textContent = 'ဇယားကွက် ပြင်ဆင်ချက် သိမ်းမည်';
+  $('flowAccForm').classList.remove('hidden');
+  applyTranslations($('flowAccForm'), getLanguage());
+}
+
+if ($('toggleFlowAccAddBtn')) {
+  $('toggleFlowAccAddBtn').onclick = () => {
+    if (!$('flowAccForm')) return;
+    const isHidden = $('flowAccForm').classList.contains('hidden');
+    resetFlowAccountForm();
+    if (isHidden) {
+      $('flowAccForm').classList.remove('hidden');
+      applyTranslations($('flowAccForm'), getLanguage());
+    }
+  };
+}
+
+if ($('flowAccCancelBtn')) $('flowAccCancelBtn').onclick = resetFlowAccountForm;
+
+if ($('flowAccForm')) {
+  $('flowAccForm').onsubmit = e => {
+    e.preventDefault();
+    const name = $('flowAccName').value.trim();
+    const type = $('flowAccType').value;
+    const initBalance = Number($('flowAccInit').value) || 0;
+    if (!name) return;
+    const dup = accounts.find(a => a.name.toLowerCase() === name.toLowerCase() && a.id !== editFlowAccId);
+    if (dup) return alert('တူညီသော အကောင့်အမည် ရှိနေပါသည်');
+
+    let next;
+    if (editFlowAccId) {
+      next = accounts.map(a => a.id === editFlowAccId ? { ...a, name, type, initBalance } : a);
+      if (!saveData(ACCKEY, next)) return;
+      accounts = next;
+      recordAudit('EDIT', 'account', `အကောင့် ပြင်ဆင်သည်: ${name} (${type})`);
+      toast('အကောင့် ပြင်ပြီးပါပြီ');
+    } else {
+      const newAcc = normalizeAccount({ id: uid('acc'), name, type, initBalance });
+      if (!newAcc) return;
+      next = [...accounts, newAcc];
+      if (!saveData(ACCKEY, next)) return;
+      accounts = next;
+      recordAudit('CREATE', 'account', `အကောင့်အသစ် ထည့်သည်: ${name} (${type})`);
+      toast('အကောင့် သိမ်းပြီးပါပြီ');
+    }
+    resetFlowAccountForm();
+    refresh();
+  };
+}
+
+
 
 function refresh() {
   const all = live();
@@ -2124,7 +2261,7 @@ function refresh() {
 
   const firstAccId = accounts[0]?.id || DEFAULT_ACCOUNT_ID;
   setOptions($('filterAccount'), [['all', 'အကောင့် အားလုံး'], ...accounts.map(a => [a.id, a.name])], $('filterAccount')?.value || 'all', 'all');
-  setOptions($('accountId'), accounts.map(a => [a.id, a.name]), $('accountId')?.value || firstAccId, firstAccId);
+  syncAccountSuggestions();
   setOptions($('paymentAccountId'), accounts.map(a => [a.id, a.name]), $('paymentAccountId')?.value || firstAccId, firstAccId);
 
   const allCats = [...new Set([...CATS.income, ...CATS.expense, ...all.map(t => t.category)])];
@@ -2595,8 +2732,15 @@ try {
 async function boot() {
   const storageInfo = await initStorage(ALL_KEYS);
   const savedAccs = (loadData(ACCKEY, null) || []).map((a, i) => normalizeAccount(a, 'acc-' + i)).filter(Boolean);
-  accounts = savedAccs.length ? savedAccs : [...DEFAULT_WALLET];
   records = (loadData(KEY, []) || []).map((t, i) => normalizeTx(t, 'old-' + i)).filter(Boolean);
+  let loadedAccs = savedAccs.length ? savedAccs : [...DEFAULT_WALLET];
+  if (loadedAccs.length > 1) {
+    const hasShweTx = records.some(t => !t.deleted && t.accountId === DEFAULT_ACCOUNT_ID);
+    if (!hasShweTx) {
+      loadedAccs = loadedAccs.filter(a => !(a.id === DEFAULT_ACCOUNT_ID && a.name === 'Shwe Wallet' && Number(a.initBalance) === 0));
+    }
+  }
+  accounts = loadedAccs.length ? loadedAccs : [...DEFAULT_WALLET];
   budgets = loadData(BUDKEY, {}) || {};
   debts = (loadData(DEBTKEY, []) || []).map(normalizeDebt).filter(Boolean);
   goals = (loadData(GOALKEY, []) || []).map(normalizeGoal).filter(Boolean);
