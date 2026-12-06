@@ -1459,7 +1459,6 @@ function renderSmartAlerts(all) {
       });
     }
   });
-  });
 
   const debtSched = getDebtSchedule(debts, td).filter(d => d.status === 'overdue' || d.status === 'due_today' || d.status === 'due_soon');
   debtSched.forEach(d => {
@@ -2127,11 +2126,11 @@ $('restoreFile').onchange = async e => {
     }
     if (!confirm(`စာရင်း ${items.filter(t => !t.deleted).length} ခု၊ ပြေစာဓာတ်ပုံနှင့် ဆက်တင်များကို ပေါင်းထည့်မည်။ လက်ရှိစာရင်း မဖျက်ပါ။ ဆက်လုပ်မလား။`)) return;
     const nextRecords = mergeTx(records, items);
-    const entries = [[KEY, nextRecords], [BUDKEY, nextBudgets], [DEBTKEY, nextDebts], [RECKEY], [GOALKEY, nextGoals]];
+    const entries = [[KEY, nextRecords], [BUDKEY, nextBudgets], [DEBTKEY, nextDebts], [GOALKEY, nextGoals]];
     if (json.preferences && AUTO_LOCK_VALUES.includes(json.preferences.autoLockMs)) entries.push([LOCKKEY, json.preferences.autoLockMs]);
     if (json.preferences?.rates && typeof json.preferences.rates === 'object' && !Array.isArray(json.preferences.rates) && Object.values(json.preferences.rates).every(rate => Number.isFinite(Number(rate)) && Number(rate) > 0)) entries.push([RATEKEY, json.preferences.rates]);
     commitBundleSync(entries);
-    records = nextRecords; budgets = nextBudgets; debts = nextDebts; recurrings = nextRecurrings; goals = nextGoals;
+    records = nextRecords; budgets = nextBudgets; debts = nextDebts; goals = nextGoals;
     recordAudit('RESTORE', 'system', `Backup ဖိုင်မှ စာရင်း ${items.filter(t => !t.deleted).length} ခု ပြန်ထည့်သည်`);
     $('autoLock').value = String(autoLockMs()); scheduleAutoLock(); resetForm();
     refresh(); toast('Restore ပြီးပါပြီ');
