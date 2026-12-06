@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172554">
+<meta name="description" content="Shwe Wallet — ဝင်ငွေ ထွက်ငွေ စုငွေနှင့် ဘတ်ဂျက် စာရင်း">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shwe Wallet">
+<link rel="manifest" href="manifest.json">
+<style>
+
+:root{--navy:#172554;--blue:#2563eb;--green:#15803d;--red:#dc2626;--amber:#d97706;--muted:#64748b;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#0f172a;font-family:system-ui,'Pyidaungsu','Noto Sans Myanmar',sans-serif;line-height:1.6}
+.hidden{display:none!important}
+.top{background:var(--navy);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.top h1{font-size:19px;margin:0}
+.app{max-width:640px;margin:auto;padding:12px 12px calc(92px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px}
+button,input,select,textarea{font:inherit;font-size:15px}
+button{border:0;border-radius:11px;min-height:42px;padding:8px 14px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer}
+button.secondary,button.light{background:#e2e8f0;color:#0f172a}
+button.danger{background:#fee2e2;color:#991b1b}
+button.success{background:#dcfce7;color:#166534}
+button.small{min-height:34px;padding:4px 10px;font-size:13px}
+button.wide{width:100%;margin-top:10px}
+button:disabled{opacity:.45}
+input,select,textarea{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a}
+.muted,.note{font-size:12px;color:var(--muted)}
+.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+.balance{background:var(--navy);color:#fff;border:0}
+.balance .muted{color:#cbd5e1;display:block}
+.balance strong{font-size:28px;display:block;overflow-wrap:anywhere}
+.acc-chips{display:flex;gap:8px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.acc-chips::-webkit-scrollbar{display:none}
+.chip{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;flex-shrink:0;font-size:12px}
+.chip b{display:block;font-size:13px;color:#fff}
+.split,.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.split b,.stats b{display:block;overflow-wrap:anywhere}
+.stats span{display:block}
+.grid,.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.filters{margin-top:10px}
+.full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:3px;min-width:0;margin-top:2px}
+.field label{font-size:13px;color:var(--muted)}
+.seg,.seg3{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.seg input,.seg3 input{position:absolute;opacity:0;width:1px;min-height:0}
+.seg span,.seg3 span{display:block;text-align:center;padding:8px 4px;border-radius:11px;background:#e2e8f0;font-weight:600;cursor:pointer}
+.seg input[value=expense]:checked+span,.seg3 input[value=expense]:checked+span,.seg input[value=payable]:checked+span{background:var(--red);color:#fff}
+.seg input[value=income]:checked+span,.seg3 input[value=income]:checked+span,.seg input[value=receivable]:checked+span{background:var(--green);color:#fff}
+.seg3 input[value=transfer]:checked+span{background:var(--blue);color:#fff}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.btn-group{display:flex;gap:6px}
+.pill{font-size:11px;padding:2px 8px;border-radius:20px;background:#eff6ff;color:#1d4ed8;font-weight:600}
+.pill.warn{background:#fef3c7;color:#b45309}
+.pill.over{background:#fee2e2;color:#b91c1c}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}
+.tx>div:first-child{min-width:0}
+.txname{font-weight:600;overflow-wrap:anywhere}
+.txright{text-align:right;flex-shrink:0;max-width:55%}
+.txamount{font-weight:700;overflow-wrap:anywhere}
+.txbuttons{display:flex;gap:6px;justify-content:flex-end;margin-top:5px}
+.empty{text-align:center;padding:20px;color:var(--muted)}
+.bar{margin-bottom:12px;font-size:14px}
+.bar>div:first-child{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px}
+.track{height:8px;background:#e2e8f0;border-radius:8px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.track i.warn{background:var(--amber)}
+.track i.over{background:var(--red)}
+.subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#e2e8f0;padding:4px;border-radius:12px;margin-bottom:12px}
+.subtabs button{background:transparent;color:#475569;min-height:36px;padding:6px;font-size:14px;border-radius:9px}
+.subtabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+summary{font-weight:650;cursor:pointer}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs button{background:none;color:var(--muted);border-radius:0;font-size:18px;line-height:1.2;padding:7px 2px}
+.tabs span{display:block;font-size:11px;margin-top:2px}
+.tabs button.on{color:var(--blue);background:#eff6ff}
+.lockscreen{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;align-items:center;justify-content:center;padding:20px}
+.lockbox{width:min(100%,340px);background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;text-align:center}
+.lockbox input{text-align:center;font-size:24px;letter-spacing:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:#0f172a;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;width:max-content;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast.show{opacity:1}
+.print-only{display:none}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{border:1px solid #cbd5e1;padding:4px;text-align:left;overflow-wrap:anywhere}
+@media print{
+  body{background:#fff}.tabs,.no-print,#toast,#lockScreen,#installBtn,.subtabs{display:none!important}
+  .top{background:#fff;color:#000;padding:0}.app{max-width:none;padding:0}
+  .print-only{display:block}.card{break-inside:avoid}
+}
+
+/* Iris v5: retain the compact mobile layout with the supplied navy/gold brand. */
+:root{--navy:#081644;--blue:#145a4c;--bg:#f3f5f8;--gold:#d8ba65}
+.brand{display:flex;align-items:center;gap:11px}
+.brand img{border-radius:11px;border:1px solid rgba(216,186,101,.4)}
+.brand h1{color:#f1d891;letter-spacing:.06em;font-size:20px;line-height:1.2}
+.brand span{font-size:12px;color:#d9dfec}
+.lock-logo{width:78px;height:78px;border-radius:18px;margin-bottom:12px}
+.balance{background:linear-gradient(120deg,#081644,#142954);border-top:3px solid var(--gold)}
+.balance strong{color:#f6df9d}
+.search-row{display:flex;gap:8px;align-items:center}
+.search-row input{flex:1;min-width:0}
+.txbuttons{flex-wrap:wrap}
+.receipt-field{border-top:1px solid var(--line);padding-top:12px}
+.receipt-field p{margin:4px 0}
+.receipt-preview{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px}
+.receipt-preview img{width:66px;height:80px;object-fit:contain;border-radius:6px;background:#f1f5f9}
+.cash-summary{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-top:15px;padding-top:13px;border-top:1px solid var(--line)}
+.cash-summary span,.cash-summary strong{display:block}
+.cash-summary strong{font-size:20px;overflow-wrap:anywhere}
+.table-scroll{overflow-x:auto}
+.table-scroll table{min-width:420px;font-size:12px}
+.table-scroll th{background:#f2f5fa}
+.table-scroll th,.table-scroll td{padding:8px}
+.payment-history{margin-top:8px;padding:8px 10px;background:#f6f8fa;border-radius:9px}
+.payment-history summary{font-size:12px;color:var(--blue)}
+.payment-row{padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.payment-row:last-child{border:0}
+.payment-row b{display:block}
+.payment-history .note{margin:6px 0}
+dialog{border:1px solid var(--line);border-radius:16px;padding:20px;width:min(94vw,510px);max-height:90vh;overflow:auto;color:#0f172a;background:#fff}
+dialog::backdrop{background:rgba(5,15,40,.72)}
+.receipt-dialog{width:min(96vw,700px)}
+.receipt-dialog>img{display:block;width:100%;max-height:72vh;object-fit:contain;margin-top:10px}
+.check-label{display:flex;gap:9px;align-items:center;font-size:13px;margin-top:14px}
+.check-label input{width:20px;height:20px;min-height:20px;flex:none}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #d8ba65;outline-offset:2px}
+@media(max-width:380px){.card{padding:12px}.tx{flex-wrap:wrap}.txright{max-width:100%;width:100%}.cash-summary strong{font-size:17px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Shwe Wallet v2.0 additions */
+.subtabs4{grid-template-columns:repeat(4,1fr)}
+.subtabs4 button{font-size:12px;padding:6px 3px}
+.alerts-card{border-left:4px solid var(--amber);background:#fffbeb}
+.alert-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #fde68a;font-size:13px}
+.alert-item:last-child{border:0}
+.alert-item.over{color:#991b1b}
+.alert-item.warn{color:#92400e}
+.alert-item.info{color:#1e3a8a}
+.undo-banner{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom));background:#1e293b;color:#fff;padding:10px 14px;border-radius:12px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:25;max-width:92vw}
+.undo-banner button{background:var(--gold);color:#081644;min-height:32px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.audit-row{padding:8px 0;border-bottom:1px solid var(--line);font-size:12px}
+.audit-row:last-child{border:0}
+.audit-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:2px}
+.audit-badge{display:inline-block;padding:1px 6px;border-radius:6px;font-weight:700;font-size:10px;background:#e2e8f0;color:#0f172a}
+.audit-badge.DELETE{background:#fee2e2;color:#991b1b}
+.audit-badge.RESTORE,.audit-badge.UNDO{background:#dcfce7;color:#166534}
+.audit-badge.EDIT{background:#fef3c7;color:#92400e}
+.schedule-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.schedule-row:last-child{border:0}
+.comp-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.comp-row:last-child{border:0}
+
+
+/* Premium Typography, Contrast, Font Scaling & Dark Mode */
+:root{
+  --font-scale: 1;
+  --text-main: #0f172a;
+  --text-sub: #334155;
+  --surface-soft: #f1f5f9;
+  --surface-pill: #e2e8f0;
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1;
+}
+html[data-theme="dark"]{
+  --bg: #0b1120;
+  --card: #131c31;
+  --line: #24324d;
+  --muted: #cbd5e1;
+  --text-main: #f8fafc;
+  --text-sub: #e2e8f0;
+  --surface-soft: #1e293b;
+  --surface-pill: #1e293b;
+  --input-bg: #0f172a;
+  --input-border: #334155;
+  --navy: #060d1f;
+  --blue: #10b981;
+  --green: #34d399;
+  --red: #f87171;
+  --amber: #fbbf24;
+}
+html{font-size:calc(16px * var(--font-scale))}
+body{
+  font-family:'Plus Jakarta Sans','Noto Sans Myanmar','Pyidaungsu',system-ui,-apple-system,sans-serif !important;
+  color:var(--text-main) !important;
+  font-weight:500;
+  -webkit-font-smoothing:antialiased;
+}
+.top h1{font-size:1.2rem;font-weight:800}
+h2{font-size:1.05rem;font-weight:700;letter-spacing:-0.01em}
+button,input,select,textarea{font-size:0.95rem}
+button{font-weight:700}
+button.small{font-size:0.82rem;font-weight:700}
+.muted,.note{font-size:0.8rem !important;color:var(--text-sub) !important;font-weight:600 !important;line-height:1.55}
+.field label{font-size:0.84rem !important;color:var(--text-sub) !important;font-weight:700 !important}
+.tabs span{font-size:0.72rem !important;font-weight:700 !important;margin-top:3px}
+.pill{font-size:0.74rem !important;font-weight:700 !important}
+.txname{font-weight:700;font-size:0.96rem}
+.txamount{font-weight:800;font-size:0.98rem}
+.bar{font-size:0.9rem;font-weight:600}
+.subtabs{grid-template-columns:repeat(3,1fr) !important;background:var(--surface-pill)}
+.subtabs button{font-size:0.88rem;font-weight:700;color:var(--text-sub)}
+.subtabs button.on{background:var(--card);color:var(--text-main)}
+input,select,textarea{background:var(--input-bg);color:var(--text-main);border-color:var(--input-border);font-weight:600}
+button.secondary,button.light{background:var(--surface-pill);color:var(--text-main)}
+.seg span,.seg3 span{background:var(--surface-pill);color:var(--text-main);font-weight:700}
+.track{background:var(--surface-pill)}
+.tabs{background:var(--card);border-top:1px solid var(--line)}
+.tabs button{color:var(--text-sub)}
+.tabs button.on{color:var(--blue);background:rgba(20,90,76,0.12)}
+html[data-theme="dark"] .tabs button.on{background:rgba(16,185,129,0.15)}
+html[data-theme="dark"] .alerts-card{background:#1c1917;border-left-color:var(--amber)}
+html[data-theme="dark"] .alert-item{border-bottom-color:#44403c}
+html[data-theme="dark"] .alert-item.over{color:#fca5a5}
+html[data-theme="dark"] .alert-item.warn{color:#fcd34d}
+html[data-theme="dark"] .alert-item.info{color:#93c5fd}
+html[data-theme="dark"] .table-scroll th{background:#1e293b}
+html[data-theme="dark"] th,html[data-theme="dark"] td{border-color:#334155}
+html[data-theme="dark"] .payment-history{background:#0f172a}
+html[data-theme="dark"] dialog,html[data-theme="dark"] .lockbox{background:var(--card);color:var(--text-main)}
+html[data-theme="dark"] .pill{background:#1e293b;color:#93c5fd}
+html[data-theme="dark"] .pill.warn{background:#451a03;color:#fcd34d}
+html[data-theme="dark"] .pill.over{background:#450a0a;color:#fca5a5}
+html[data-theme="dark"] button.danger{background:#450a0a;color:#fca5a5}
+html[data-theme="dark"] button.success{background:#064e3b;color:#6ee7b7}
+html[data-theme="dark"] .audit-badge{background:#1e293b;color:#f8fafc}
+.theme-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.font-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.choice-btn{background:var(--surface-pill);color:var(--text-main);border:2px solid transparent;border-radius:11px;min-height:40px;padding:6px 8px;font-size:0.84rem;font-weight:700}
+.choice-btn.active{background:var(--navy);color:#f6df9d;border-color:var(--gold)}
+html[data-theme="dark"] .choice-btn.active{background:#10b981;color:#060d1f;border-color:#34d399}
+
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Shwe Wallet — အသုံးစာရင်း</title>
+</head>
+<body>
+<div id="lockScreen" class="lockscreen hidden">
+  <div class="lockbox">
+    <img src="icon-192.png" class="lock-logo" alt="Shwe Wallet logo">
+    <h2>Shwe Wallet — အသုံးစာရင်း</h2>
+    <p class="muted">App ကိုဖွင့်ရန် PIN ထည့်ပါ</p>
+    <input id="unlockPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN">
+    <button id="unlockBtn" class="wide">ဖွင့်မည်</button>
+    <button id="bioUnlock" class="secondary wide hidden">လက်ဗွေ / မျက်နှာဖြင့် ဖွင့်မည်</button>
+    <p id="lockError" class="note red"></p>
+  </div>
+</div>
+
+<div id="mainApp">
+<header class="top">
+  <div class="brand"><img src="icon-192.png" alt="Shwe Wallet logo" width="44" height="44"><div><h1>Shwe Wallet</h1><span>အသုံးစာရင်း</span></div></div>
+  <button id="installBtn" class="small light hidden">ဖုန်းထဲ ထည့်မည်</button>
+</header>
+<main class="app">
+
+<!-- PAGE 1: HOME (စာရင်းသွင်း & လက်ကျန်ငွေ) -->
+<section id="page-home" class="page">
+  <div class="card balance">
+    <div class="muted">စုစုပေါင်း လက်ကျန်ငွေ (MMK)</div>
+    <strong id="balance">0 ကျပ်</strong>
+    <div class="split">
+      <div><span class="muted">စုစုပေါင်း ဝင်ငွေ</span><b id="incomeTotal">0 ကျပ်</b></div>
+      <div><span class="muted">စုစုပေါင်း ထွက်ငွေ</span><b id="expenseTotal">0 ကျပ်</b></div>
+    </div>
+  </div>
+
+  <!-- Smart Alerts Banner (Budget Remaining Alerts, Recurring Reminders, Upcoming Debt Schedule) -->
+  <div id="smartAlertsCard" class="card alerts-card hidden">
+    <div class="head"><h2>သတိပေးချက်များ</h2><span class="pill warn" id="smartAlertsCount">0 ခု</span></div>
+    <div id="smartAlertsList"></div>
+  </div>
+
+  <div class="card">
+    <h2 id="formTitle">စာရင်းအသစ်</h2>
+    <form id="txForm">
+      <div class="seg" role="radiogroup" aria-label="အမျိုးအစား">
+        <label><input type="radio" name="type" value="income" checked><span>ဝင်ငွေ</span></label>
+        <label><input type="radio" name="type" value="expense"><span>ထွက်ငွေ</span></label>
+      </div>
+      <div class="grid">
+        <div class="field"><label for="amount">ငွေပမာဏ</label><input id="amount" type="number" inputmode="decimal" min="0.01" step="any" required></div>
+        <div class="field"><label for="currency">ငွေကြေး</label><select id="currency"><option>MMK</option><option>USD</option><option>THB</option><option>EUR</option><option>SGD</option><option>CNY</option><option>MYR</option><option>JPY</option></select></div>
+        <div class="field full hidden" id="rateField"><label for="rate" id="rateLabel"></label><input id="rate" type="number" inputmode="decimal" min="0.000001" step="any" value="1" required></div>
+        
+        <div class="field full" id="categoryField"><label for="category">Category</label><select id="category"></select></div>
+
+        <div class="field full"><label for="description">အကြောင်းအရာ (မဖြည့်လည်းရ)</label><input id="description" maxlength="120" placeholder="ဥပမာ - လစာ / ထမင်းဆိုင်"></div>
+        <div class="field full"><label for="date">ရက်စွဲ</label><input id="date" type="date" required></div>
+        <div class="field full receipt-field">
+          <label for="receiptFile">ဘောက်ချာ / ပြေစာဓာတ်ပုံ (မဖြည့်လည်းရ)</label>
+          <input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/heic,image/heif">
+          <p class="note">ဖုန်းမှ ဓာတ်ပုံရွေးပါ။ သေးငယ်သော JPEG အဖြစ် ချုံ့သိမ်းပေးမည်။ မူရင်းဓာတ်ပုံ မပြောင်းပါ။</p>
+          <span id="receiptStatus" class="note" role="status"></span>
+          <div id="receiptPreview" class="receipt-preview hidden"><img id="receiptThumb" alt="ပြေစာဓာတ်ပုံ နမူနာ"><div><span id="receiptInfo" class="note"></span><div class="txbuttons"><button type="button" id="viewReceipt" class="secondary small">ကြည့်မည်</button><button type="button" id="removeReceipt" class="danger small">ဖယ်ရှားမည်</button></div></div></div>
+        </div>
+      </div>
+      <button type="submit" id="saveBtn" class="wide">သိမ်းမည်</button>
+      <button type="button" id="cancelEdit" class="secondary wide hidden">မပြင်တော့ပါ</button>
+    </form>
+  </div>
+</section>
+
+<!-- PAGE 2: LIST (မှတ်တမ်း & ဖျက်ထားသည်များ ပြန်ယူရန်) -->
+<section id="page-list" class="page hidden">
+  <div class="card">
+    <div class="search-row"><input id="search" type="search" placeholder="ရှာရန်…" aria-label="ရှာရန်"><button id="resetFilters" type="button" class="secondary small">Reset</button></div>
+    <div class="filters">
+      <select id="periodType" aria-label="ကာလအမျိုးအစား">
+        <option value="all">ကာလအားလုံး</option>
+        <option value="day">နေ့စဉ်</option>
+        <option value="week">အပတ်စဉ်</option>
+        <option value="month" selected>လစဉ်</option>
+      </select>
+      <input id="periodDate" type="date" aria-label="ရက်စွဲရွေးရန်">
+      <select id="month" aria-label="လရွေးရန်"></select>
+      <select id="filterType" aria-label="အမျိုးအစား">
+        <option value="all">အမျိုးအစား အားလုံး</option>
+        <option value="income">ဝင်ငွေ</option>
+        <option value="expense">ထွက်ငွေ</option>
+      </select>
+      <select id="filterCategory" class="full" aria-label="Category"></select>
+    </div>
+  </div>
+  <div class="card">
+    <div class="head">
+      <h2>မှတ်တမ်း <span class="pill" id="shownCount">0 ခု</span></h2>
+      <div class="btn-group">
+        <button class="secondary small" id="undoLastBtn" type="button" disabled>↩ Undo</button>
+        <button class="secondary small" id="csvBtn" type="button">CSV</button>
+        <button class="secondary small" id="excelBtn" type="button">Excel</button>
+      </div>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <!-- Deleted / Trash Recovery Card -->
+  <div class="card">
+    <details id="trashDetails">
+      <summary>ဖျက်ထားသော စာရင်းများ ပြန်ယူရန် (<span id="trashCount">0</span> ခု)</summary>
+      <p class="note" style="margin-top:6px">မတော်တဆ ဖျက်မိသော စာရင်းများကို ဤနေရာမှ ပြန်လည်ရယူနိုင်ပါသည်။</p>
+      <div id="trashList" style="margin-top:8px"></div>
+    </details>
+  </div>
+</section>
+
+<!-- PAGE 3: PLAN (Budget, Saving Goal & အကြွေး) -->
+<section id="page-plan" class="page hidden">
+  <div class="subtabs">
+    <button data-sub="budget" class="on">Budget</button>
+    <button data-sub="goals">စုငွေပန်းတိုင်</button>
+    <button data-sub="debt">အကြွေး</button>
+  </div>
+
+  <!-- Sub 1: Budget -->
+  <div id="sub-budget" class="subpage">
+    <div class="card">
+      <h2>လစဉ် Budget သတ်မှတ်ရန်</h2>
+      <form id="budgetForm" class="grid">
+        <div class="field"><label for="budgetCat">Category</label><select id="budgetCat"></select></div>
+        <div class="field"><label for="budgetLimit">ကန့်သတ်ပမာဏ (MMK)</label><input id="budgetLimit" type="number" inputmode="decimal" min="1" step="any" required></div>
+        <button type="submit" class="wide full">Budget သိမ်းမည်</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="head"><h2>ယခုလ Budget အခြေအနေ</h2><span class="pill" id="budgetMonthPill"></span></div>
+      <div id="budgetAlertsBanner"></div>
+      <div id="budgetList"></div>
+    </div>
+  </div>
+
+  <!-- Sub 2: Saving Goals -->
+  <div id="sub-goals" class="subpage hidden">
+    <div class="card">
+      <h2>စုငွေပန်းတိုင် အသစ် (Saving Goal)</h2>
+      <form id="goalForm" class="grid">
+        <div class="field"><label for="goalTitle">ပန်းတိုင်အမည်</label><input id="goalTitle" required maxlength="100" placeholder="ဥပမာ - အရေးပေါ်ရန်ပုံငွေ / ဖုန်းဝယ်ရန်"></div>
+        <div class="field"><label for="goalTarget">ရည်မှန်းပမာဏ (MMK)</label><input id="goalTarget" type="number" inputmode="decimal" min="1" step="any" required></div>
+        <div class="field"><label for="goalInitial">ကနဦး စုပြီးငွေ (MMK)</label><input id="goalInitial" type="number" inputmode="decimal" min="0" step="any" value="0"></div>
+        <div class="field"><label for="goalDeadline">ရည်မှန်းရက်စွဲ (မဖြည့်လည်းရ)</label><input id="goalDeadline" type="date"></div>
+        <div class="field full"><label for="goalNote">မှတ်ချက်</label><input id="goalNote" maxlength="200" placeholder="မဖြည့်လည်းရ"></div>
+        <button type="submit" class="wide full">စုငွေပန်းတိုင် သိမ်းမည်</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="head"><h2>စုငွေပန်းတိုင်များ</h2><span class="pill" id="goalsSummaryPill">0 ခု</span></div>
+      <div id="goalList"></div>
+    </div>
+  </div>
+
+  <!-- Sub 3: Debts (အကြွေးပေးရန် / ရရန် & Schedule) -->
+  <div id="sub-debt" class="subpage hidden">
+    <div class="card">
+      <div class="stats">
+        <div><span class="muted">ပေးရန်ကျန် (အကြွေးတင်)</span><b class="red" id="totalPayable">0 ကျပ်</b></div>
+        <div><span class="muted">ရရန်ကျန် (ချေးထားငွေ)</span><b class="green" id="totalReceivable">0 ကျပ်</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="head"><h2>အကြွေးဆပ်ရန် အချိန်ဇယား (Schedule)</h2><span class="pill" id="debtScheduleCount">0 ခု</span></div>
+      <div id="debtScheduleList"></div>
+    </div>
+    <div class="card">
+      <h2>အကြွေးစာရင်း အသစ်</h2>
+      <form id="debtForm">
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="debtType" value="payable" checked><span>ပေးရန် (Payable)</span></label>
+          <label><input type="radio" name="debtType" value="receivable"><span>ရရန် (Receivable)</span></label>
+        </div>
+        <div class="grid">
+          <div class="field"><label for="debtPerson">လူ / အဖွဲ့အစည်း အမည်</label><input id="debtPerson" required placeholder="ဥပမာ - ကိုအောင်"></div>
+          <div class="field"><label for="debtAmount">ငွေပမာဏ (MMK)</label><input id="debtAmount" type="number" inputmode="decimal" min="1" step="any" required></div>
+          <div class="field"><label for="debtDue">ပြန်ဆပ်ရမည့်ရက်</label><input id="debtDue" type="date" required></div>
+          <div class="field"><label for="debtNote">မှတ်ချက်</label><input id="debtNote" placeholder="မဖြည့်လည်းရ"></div>
+        </div>
+        <button type="submit" class="wide">အကြွေးစာရင်း သိမ်းမည်</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>အကြွေး မှတ်တမ်းများ</h2>
+      <div id="debtList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PAGE 4: REPORT (အစီရင်ခံစာ & လစဉ် Expense Comparison) -->
+<section id="page-report" class="page hidden">
+  <div class="card">
+    <div class="grid">
+      <div class="field">
+        <label for="reportPeriod">အစီရင်ခံ ကာလ</label>
+        <select id="reportPeriod">
+          <option value="day">နေ့စဉ်</option>
+          <option value="week">အပတ်စဉ်</option>
+          <option value="month" selected>လစဉ်</option>
+          <option value="all">အားလုံး</option>
+        </select>
+      </div>
+      <div class="field" id="reportDateWrap">
+        <label for="reportDate">ရက်စွဲ</label>
+        <input id="reportDate" type="date">
+      </div>
+      <div class="field" id="reportMonthWrap">
+        <label for="reportMonth">လရွေးရန်</label>
+        <select id="reportMonth"></select>
+      </div>
+    </div>
+    <div class="stats">
+      <div><span class="muted">ဝင်ငွေ</span><b class="green" id="reportIncome">0 ကျပ်</b></div>
+      <div><span class="muted">ထွက်ငွေ</span><b class="red" id="reportExpense">0 ကျပ်</b></div>
+    </div>
+    <div class="cash-summary"><div><span class="muted">အသားတင် ငွေစီးဆင်းမှု</span><strong id="reportNet">0 ကျပ်</strong></div><div><span class="muted">စုမိသည့် ရာခိုင်နှုန်း</span><strong id="savingsRate">N/A</strong></div></div><p id="savingsNote" class="note"></p>
+  </div>
+
+  <!-- Monthly Expense Comparison Card -->
+  <div class="card">
+    <div class="head"><h2>လစဉ် အသုံးစရိတ် နှိုင်းယှဉ်ချက်</h2><span class="pill" id="compMonthsPill"></span></div>
+    <div class="stats">
+      <div><span class="muted" id="compPrevLabel">ယခင်လ ထွက်ငွေ</span><b id="compPrevAmount">0 ကျပ်</b></div>
+      <div><span class="muted" id="compCurLabel">ရွေးထားသောလ ထွက်ငွေ</span><b id="compCurAmount">0 ကျပ်</b></div>
+    </div>
+    <p id="compSummaryText" class="note" style="margin-top:8px;font-weight:600"></p>
+    <div id="compCategoryList" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card"><h2>အသုံးစရိတ် Category အလိုက်</h2><div id="catBars"></div></div>
+  <div class="grid no-print">
+    <button id="pdfBtn">PDF Report ထုတ်မည်</button>
+    <button id="reportExcelBtn" class="secondary">Excel (.xlsx) ထုတ်မည်</button>
+  </div>
+  <p class="note no-print">ရွေးချယ်ထားသော ကာလအတွက် PDF နှင့် Excel ဖိုင် တိုက်ရိုက်ထုတ်ယူနိုင်ပါသည်။</p>
+  <div id="printDetail" class="print-only"></div>
+</section>
+
+<!-- PAGE 5: SETTINGS (ဆက်တင် & Audit History — Cash/Bank/Wallet အကောင့်များ ဖြုတ်ပြီး) -->
+<section id="page-settings" class="page hidden">
+  <div class="card">
+    <h2>ဘာသာစကား / Language</h2>
+    <div class="field"><label for="languageSelect">ဘာသာစကား / Language</label><select id="languageSelect"><option value="my">မြန်မာ</option><option value="en">English</option></select></div>
+  </div>
+
+
+  <div class="card">
+    <h2>မြင်ကွင်းနှင့် စာလုံးအရွယ်အစား</h2>
+    <div class="field">
+      <label>အရောင်ပုံစံ (Theme)</label>
+      <div class="theme-seg" id="themeSelector">
+        <button type="button" class="choice-btn active" data-theme-val="light">☀ အလင်း (Light)</button>
+        <button type="button" class="choice-btn" data-theme-val="dark">🌙 အမှောင် (Dark)</button>
+      </div>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label>စာလုံးအရွယ်အစား (Font Size)</label>
+      <div class="font-seg" id="fontSizeSelector">
+        <button type="button" class="choice-btn" data-font-val="0.9">သေး</button>
+        <button type="button" class="choice-btn active" data-font-val="1">ပုံမှန်</button>
+        <button type="button" class="choice-btn" data-font-val="1.12">ကြီး</button>
+        <button type="button" class="choice-btn" data-font-val="1.24">အကြီးဆုံး</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audit History Card -->
+  <div class="card">
+    <div class="head"><h2>ပြင်ဆင်မှု မှတ်တမ်း (Audit History)</h2><span class="pill" id="auditCountPill">0 ခု</span></div>
+    <p class="note">စာရင်းပြင်ဆင်ခြင်း၊ ဖျက်ခြင်း၊ ပြန်ယူခြင်းနှင့် အရေးကြီးပြောင်းလဲမှုများကို အလိုအလျောက် မှတ်တမ်းတင်ထားပါသည်။</p>
+    <div id="auditHistoryList" style="margin-top:8px;max-height:280px;overflow-y:auto"></div>
+  </div>
+
+  <div class="card">
+    <h2>Backup & Restore</h2>
+    <div class="field"><label for="backupPassword">Backup password (အနည်းဆုံး ၈ လုံး)</label><input id="backupPassword" type="password" autocomplete="new-password" minlength="8"></div>
+    <div class="field"><label for="backupPasswordConfirm">Password ထပ်ထည့်ပါ</label><input id="backupPasswordConfirm" type="password" autocomplete="new-password" minlength="8"></div>
+    <button id="backupBtn" class="wide">Password ဖြင့် encrypt လုပ်ပြီး Backup သိမ်းမည် (.json)</button>
+    <div class="field"><label for="restorePassword">Restore password (encrypted backup အတွက်)</label><input id="restorePassword" type="password" autocomplete="current-password"></div>
+    <button id="restoreBtn" class="secondary wide">Backup ပြန်ထည့်မည်</button>
+    <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
+    <p class="note">Backup ကို PBKDF2-SHA256 နှင့် AES-256-GCM ဖြင့် ကာကွယ်သိမ်းဆည်းသည်။ Restore အတွက် တူညီသော password လိုအပ်သည်။ Password မေ့ပါက ပြန်ဖွင့်၍မရပါ။ Android APK: Downloads / Shwe Wallet ထဲသို့ သိမ်းမည် (Android 10+)။ IndexedDB စနစ်ဖြင့် သိမ်းဆည်းထားပါသည်။</p>
+    <p class="note" id="lastBackup"></p>
+  </div>
+
+  <div class="card">
+    <h2>PIN / Biometric Security</h2>
+    <div class="grid">
+      <div class="field"><label for="newPin">PIN အသစ် (၄–၈ လုံး)</label><input id="newPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+      <div class="field"><label for="confirmPin">ထပ်ထည့်ပါ</label><input id="confirmPin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div>
+    </div>
+    <button id="setPinBtn" class="wide">PIN သတ်မှတ်မည်</button>
+    <button id="bioSetupBtn" class="secondary wide">လက်ဗွေ / မျက်နှာ (Biometric) ထည့်မည်</button>
+    <button id="removePinBtn" class="danger wide">PIN ပိတ်မည်</button>
+    <div class="field" style="margin-top:14px"><label for="autoLock">Auto-Lock အချိန်</label><select id="autoLock"><option value="0">ချက်ချင်း (App မှ ထွက်လျှင်)</option><option value="30000">30 sec — စက္ကန့် ၃၀</option><option value="60000">1 min — ၁ မိနစ်</option><option value="300000">5 min — ၅ မိနစ်</option></select></div>
+    <p class="note">PIN ရှိမှ အလုပ်လုပ်သည်။ App ကို မသုံးဘဲထားသည့်အချိန် သို့မဟုတ် နောက်ခံသို့ပို့ထားသည့်အချိန် သတ်မှတ်ချက်ပြည့်လျှင် lock ဖြစ်မည်။ PIN သည် app မျက်နှာပြင်ကိုသာ ကာကွယ်ပြီး ဖိုင် encrypt မလုပ်ပါ။ PIN မေ့လျှင် ပြန်ယူ၍မရပါ။</p>
+  </div>
+
+</section>
+</main>
+
+<nav class="tabs">
+  <button data-page="home" class="on">＋<span>စာရင်းသွင်း</span></button>
+  <button data-page="list">☰<span>မှတ်တမ်း</span></button>
+  <button data-page="plan">◈<span>စီမံချက်</span></button>
+  <button data-page="report">◔<span>အစီရင်ခံ</span></button>
+  <button data-page="settings">⚙<span>ဆက်တင်</span></button>
+</nav>
+</div>
+
+<!-- Undo Floating Bar -->
+<div id="undoBanner" class="undo-banner hidden" role="status">
+  <span id="undoBannerText">စာရင်းဖျက်ပြီးပါပြီ</span>
+  <button id="undoBannerBtn" type="button" class="small">↩ ပြန်ယူမည် (Undo)</button>
+</div>
+
+<dialog id="receiptDialog" class="receipt-dialog"><div class="head"><h2>ပြေစာဓာတ်ပုံ</h2><button id="closeReceipt" class="secondary small" type="button">ပိတ်မည်</button></div><img id="receiptFull" alt="သိမ်းထားသော ပြေစာဓာတ်ပုံ"><p id="receiptCaption" class="note user-content"></p></dialog>
+<dialog id="paymentDialog"><h2 id="paymentTitle">အကြွေးဆပ်မည်</h2><p id="paymentRemaining" class="note"></p><form id="paymentForm"><div class="grid"><div class="field"><label for="paymentAmount">ငွေပမာဏ (MMK)</label><input id="paymentAmount" type="number" min="0.01" step="any" inputmode="decimal" required></div><div class="field"><label for="paymentDate">ဆပ်သည့်ရက်</label><input id="paymentDate" type="date" required></div><div class="field full"><label for="paymentNote">မှတ်ချက်</label><input id="paymentNote" maxlength="300"></div></div><label class="check-label"><input type="checkbox" id="paymentLedger" checked>ဝင်/ထွက်ငွေ စာရင်းထဲပါ ထည့်မည်</label><button type="submit" class="wide">ပေးဆပ်မှတ်တမ်း သိမ်းမည်</button><button type="button" id="cancelPayment" class="secondary wide">မဆပ်တော့ပါ</button></form></dialog>
+<dialog id="goalAddDialog"><h2 id="goalAddTitle">စုငွေထည့်မည်</h2><p id="goalAddProgress" class="note"></p><form id="goalAddForm"><div class="grid"><div class="field"><label for="goalAddAmount">ထည့်မည့်ပမာဏ (MMK)</label><input id="goalAddAmount" type="number" min="1" step="any" inputmode="decimal" required></div><div class="field"><label for="goalAddDate">ရက်စွဲ</label><input id="goalAddDate" type="date" required></div><div class="field full"><label for="goalAddNote">မှတ်ချက်</label><input id="goalAddNote" maxlength="200" placeholder="မဖြည့်လည်းရ"></div></div><button type="submit" class="wide">စုငွေ ထည့်မည်</button><button type="button" id="cancelGoalAdd" class="secondary wide">မထည့်တော့ပါ</button></form></dialog>
+<div id="toast" role="status"></div>
+<script src="vendor/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="vendor/xlsx.full.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="app.bundle.js"></script>
+</body>
+</html>
